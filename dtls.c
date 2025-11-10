@@ -695,7 +695,7 @@ static const dtls_user_parameters_t default_user_parameters = {
     },
 #endif /* DTLS_DEFAULT_CIPHER_SUITES */
   .force_extended_master_secret = 1,
-  .force_renegotiation_info = 1,
+  .force_renegotiation_info = 0,
 };
 
 /** only one compression method is currently defined */

@@ -670,11 +670,6 @@ dtls_set_handshake_header(uint8 type,
   return buf;
 }
 
-/**
- * A copy of default_user_parameters are passed to the get_user_parameters
- * callback provided in dtls_handler_t and may be adapted according the user's
- * requirements.
- */
 static const dtls_user_parameters_t default_user_parameters = {
   .cipher_suites =
 #ifdef DTLS_DEFAULT_CIPHER_SUITES
@@ -1236,7 +1231,7 @@ dtls_check_tls_extension(dtls_peer_t *peer,
 
   /* check for TLS extensions needed for this cipher */
   while (data_length) {
-    if (data_length < sizeof(uint16) * 2)
+    if (data_length < sizeof(uint16) * 2) 
       goto error;
 
     /* get the tls extension type */
@@ -1250,7 +1245,7 @@ dtls_check_tls_extension(dtls_peer_t *peer,
     data_length -= sizeof(uint16);
 
     if (data_length < j)
-      goto error;
+      goto error; 
 
     switch (i) {
       case TLS_EXT_ELLIPTIC_CURVES:
@@ -1265,7 +1260,7 @@ dtls_check_tls_extension(dtls_peer_t *peer,
             goto error;
         } else {
           if (dtls_uint8_to_int(data) != TLS_CERT_TYPE_RAW_PUBLIC_KEY)
-            goto error;
+          goto error;
         }
         break;
       case TLS_EXT_SERVER_CERTIFICATE_TYPE:
@@ -2608,18 +2603,6 @@ dtls_send_server_hello(dtls_context_t *ctx, dtls_peer_t *peer)
 #define DTLS_EC_SUBJECTPUBLICKEY_SIZE (2 * DTLS_EC_KEY_SIZE + sizeof(cert_asn1_header))
 
 static int
-dtls_send_certificate_empty(dtls_context_t *ctx, dtls_peer_t *peer)
-{
-  uint8 buf[sizeof(uint24)];
-
-  /* length of this certificate */
-  dtls_int_to_uint24(buf, 0);
-
-  return dtls_send_handshake_msg(ctx, peer, DTLS_HT_CERTIFICATE,
-				 buf, sizeof(buf));
-}
-
-static int
 dtls_send_certificate_ecdsa(dtls_context_t *ctx, dtls_peer_t *peer,
 			    const dtls_ecdsa_key_t *key)
 {
@@ -3711,12 +3694,12 @@ check_server_hellodone(dtls_context_t *ctx,
 
     res = CALL(ctx, get_ecdsa_key, &peer->session, &ecdsa_key);
     if (res < 0) {
-      dtls_warn("no ecdsa certificate to send in certificate\n");
-      res = dtls_send_certificate_empty(ctx, peer);
-      handshake->do_client_auth = 0;
-    } else {
-      res = dtls_send_certificate_ecdsa(ctx, peer, ecdsa_key);
+      dtls_crit("no ecdsa certificate to send in certificate\n");
+      return res;
     }
+
+    res = dtls_send_certificate_ecdsa(ctx, peer, ecdsa_key);
+
     if (res < 0) {
       dtls_debug("dtls_server_hello: cannot prepare Certificate record\n");
       return res;
@@ -4491,7 +4474,7 @@ handle_alert(dtls_context_t *ctx, dtls_peer_t *peer,
 
   assert(peer);
 
-  if (data_length != 2)
+  if (data_length < 2)
     return dtls_alert_fatal_create(DTLS_ALERT_DECODE_ERROR);
 
   dtls_info("** Alert: level %d, description %d\n", data[0], data[1]);
